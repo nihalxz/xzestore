@@ -1280,11 +1280,11 @@ const App = () => {
                     audio.play().catch(e => console.log("Audio error: ", e));
                 } catch(e) {}
 
-                // Redirect to WhatsApp after showing the success screen for 2 seconds
-                setTimeout(() => {
-                    const encodedMessage = encodeURIComponent(textMessage);
-                    window.location.href = `https://wa.me/918606588738?text=${encodedMessage}`;
-                }, 2000);
+                // Temporarily disabled automatic WhatsApp redirect until new number is provided
+                // setTimeout(() => {
+                //     const encodedMessage = encodeURIComponent(textMessage);
+                //     window.location.href = `https://wa.me/918606588738?text=${encodedMessage}`;
+                // }, 2000);
 
             }, 1000);
 
