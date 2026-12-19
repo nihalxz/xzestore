@@ -898,12 +898,20 @@ const App = () => {
             const cancelMessage = `*Cancellation Requested!*\n\n*Order ID:* ${order.orderId}\n*Customer:* ${order.name}\n*Reason:* ${reason || "No reason provided"}\n\n_The customer has requested to cancel their order._`;
             const encodedMessage = encodeURIComponent(cancelMessage);
 
-            // Send Push Notification to Mobile via ntfy
-            const ntfyMessage = `Cancellation Requested!\nOrder: ${order.orderId}\nFrom: ${order.name}\nReason: ${reason || "None"}`;
-            fetch("https://ntfy.sh/xzestore_orders_live", {
+            // Send cancellation alert to Apps Script (which forwards to ntfy server-side)
+            fetch("https://script.google.com/macros/s/AKfycbwpPGzU_hDD3vN_lkrbc8_m6SAJ5_HCxGowzHczg_ZDjIJWPMw8T7gKPr1VTOtGTxAU/exec", {
                 method: "POST",
-                body: ntfyMessage
-            }).catch(e => console.error(e));
+                mode: "no-cors",
+                keepalive: true,
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({
+                    action: "cancel",
+                    orderId: order.orderId,
+                    name: order.name,
+                    phone: order.phone || "",
+                    reason: reason || "No reason provided"
+                })
+            }).catch(e => console.error("Sheet cancel notify error:", e));
 
             window.location.href = `https://wa.me/918606588738?text=${encodedMessage}`;
             return true;
@@ -935,10 +943,11 @@ const App = () => {
             });
             showToast("Return requested successfully");
 
-            // Send return data to Google Sheets
+            // Send return data to Google Sheets & ntfy (server-side via Apps Script)
             fetch("https://script.google.com/macros/s/AKfycbwpPGzU_hDD3vN_lkrbc8_m6SAJ5_HCxGowzHczg_ZDjIJWPMw8T7gKPr1VTOtGTxAU/exec", {
                 method: "POST",
                 mode: "no-cors",
+                keepalive: true,
                 headers: { "Content-Type": "application/json" },
                 body: JSON.stringify({
                     action: "return",
@@ -955,13 +964,6 @@ const App = () => {
             // Open WhatsApp Message for return
             const returnMessage = `*Return Requested!*\n\n*Order ID:* ${order.orderId}\n*Customer:* ${order.name}\n*Reason:* ${reason || "No reason provided"}\n\n_The customer has requested to return their order._`;
             const encodedMessage = encodeURIComponent(returnMessage);
-
-            // Send Push Notification to Mobile via ntfy
-            const ntfyMessage = `Return Requested!\nOrder: ${order.orderId}\nFrom: ${order.name}\nReason: ${reason || "None"}`;
-            fetch("https://ntfy.sh/xzestore_orders_live", {
-                method: "POST",
-                body: ntfyMessage
-            }).catch(e => console.error(e));
 
             window.location.href = `https://wa.me/918606588738?text=${encodedMessage}`;
             return true;
@@ -1314,21 +1316,15 @@ const App = () => {
                 }
             } catch(e) {}
 
-            // 2. Send data to Google Sheets via Apps Script Web App (Fire and forget)
+            // 2. Send data to Google Sheets & ntfy push notification via Apps Script Web App (server-side)
             fetch("https://script.google.com/macros/s/AKfycbwpPGzU_hDD3vN_lkrbc8_m6SAJ5_HCxGowzHczg_ZDjIJWPMw8T7gKPr1VTOtGTxAU/exec", {
                 method: "POST",
                 mode: "no-cors",
+                keepalive: true,
                 headers: {
                     "Content-Type": "application/json",
                 },
                 body: JSON.stringify(orderData)
-            }).catch(e => console.error(e));
-
-            // 3. Send Push Notification to Mobile via ntfy (Fire and forget)
-            const ntfyMessage = `New Order: ${generatedId}\nFrom: ${addressToUse.name} (${addressToUse.phone})\nAmount: ₹${orderTotal}\nProduct: ${itemsToCheckout.map(i => i.title).join(', ')}`;
-            fetch("https://ntfy.sh/xzestore_orders_live", {
-                method: "POST",
-                body: ntfyMessage
             }).catch(e => console.error(e));
 
             // 3. Artificial 1 second delay for better user experience
