@@ -17,6 +17,15 @@ if (!firebase.apps.length) {
 }
 const db = firebase.firestore();
 
+// Safe Meta Pixel event tracker
+const trackPixelEvent = (eventName, params = {}) => {
+    try {
+        if (typeof window.fbq === 'function') {
+            window.fbq('track', eventName, params);
+        }
+    } catch (e) {}
+};
+
 // Safe Fast Icon Component (direct SVG rendering for zero UI lag)
 const Icon = ({ name, size = 18, className = "", style = {}, fill = "none", stroke = "currentColor", onClick }) => {
     let iconHtml;
@@ -304,6 +313,26 @@ const App = () => {
                 window.history.pushState({}, '', url.toString());
             }
         } catch(e) {}
+    }, [currentView, selectedProduct]);
+
+    // Track Meta Pixel ViewContent when viewing a product
+    const lastViewedPixelProdRef = React.useRef(null);
+    useEffect(() => {
+        if (currentView === 'product' && selectedProduct && selectedProduct.id) {
+            if (lastViewedPixelProdRef.current !== String(selectedProduct.id)) {
+                lastViewedPixelProdRef.current = String(selectedProduct.id);
+                const priceNum = parseFloat(String(selectedProduct.price || '0').replace(/[^0-9.]/g, '')) || 0;
+                trackPixelEvent('ViewContent', {
+                    content_name: selectedProduct.title || selectedProduct.name || 'Product',
+                    content_ids: [String(selectedProduct.id)],
+                    content_type: 'product',
+                    value: priceNum,
+                    currency: 'INR'
+                });
+            }
+        } else if (currentView !== 'product') {
+            lastViewedPixelProdRef.current = null;
+        }
     }, [currentView, selectedProduct]);
 
     // Handle browser Back/Forward navigation
@@ -1048,6 +1077,14 @@ const App = () => {
             }
             return [...prev, { ...selectedProduct, qty: addQty }];
         });
+        const unitPrice = parseFloat(String(selectedProduct.price || '0').replace(/[^0-9.]/g, '')) || 0;
+        trackPixelEvent('AddToCart', {
+            content_name: selectedProduct.title || selectedProduct.name || 'Product',
+            content_ids: [String(selectedProduct.id)],
+            content_type: 'product',
+            value: unitPrice * addQty,
+            currency: 'INR'
+        });
         showToast("Product added to cart");
     };
 
@@ -1057,6 +1094,15 @@ const App = () => {
     };
 
     const handleBuyNow = (product) => {
+        const qty = productQty || 1;
+        const unitPrice = parseFloat(String(product?.price || '0').replace(/[^0-9.]/g, '')) || 0;
+        trackPixelEvent('InitiateCheckout', {
+            content_ids: product?.id ? [String(product.id)] : [],
+            content_type: 'product',
+            num_items: qty,
+            value: unitPrice * qty,
+            currency: 'INR'
+        });
         setSelectedProduct(product);
         setCheckoutMode('single');
         setCurrentView("checkout");
@@ -1070,6 +1116,15 @@ const App = () => {
     };
 
     const handleCartCheckout = () => {
+        const numItems = cart.reduce((sum, item) => sum + (item.qty || 1), 0);
+        const cartVal = cart.reduce((sum, item) => sum + (parseFloat(String(item.price || '0').replace(/[^0-9.]/g, '')) || 0) * (item.qty || 1), 0);
+        trackPixelEvent('InitiateCheckout', {
+            content_ids: cart.map(item => String(item.id)),
+            content_type: 'product',
+            num_items: numItems,
+            value: cartVal,
+            currency: 'INR'
+        });
         setCheckoutMode('cart');
         setCurrentView("checkout");
         window.scrollTo(0, 0);
@@ -1223,6 +1278,15 @@ const App = () => {
 
             // 1. Save order to Firestore (Fire and forget to avoid UI lag)
             firebase.firestore().collection('orders').doc(generatedId).set(orderData).catch(e => console.error(e));
+
+            // Track Meta Pixel Purchase event
+            trackPixelEvent('Purchase', {
+                content_ids: itemsToCheckout.map(i => String(i.id)),
+                content_type: 'product',
+                num_items: itemsToCheckout.reduce((sum, i) => sum + (i.qty || 1), 0),
+                value: orderTotal,
+                currency: 'INR'
+            });
 
             // 1.5 Save order to local cache so My Orders always has it
             try {
