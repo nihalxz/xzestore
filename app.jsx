@@ -899,19 +899,21 @@ const App = () => {
             const encodedMessage = encodeURIComponent(cancelMessage);
 
             // Send cancellation alert to Apps Script (which forwards to ntfy server-side)
-            fetch("https://script.google.com/macros/s/AKfycbwpPGzU_hDD3vN_lkrbc8_m6SAJ5_HCxGowzHczg_ZDjIJWPMw8T7gKPr1VTOtGTxAU/exec", {
-                method: "POST",
-                mode: "no-cors",
-                keepalive: true,
-                headers: { "Content-Type": "application/json" },
-                body: JSON.stringify({
-                    action: "cancel",
-                    orderId: order.orderId,
-                    name: order.name,
-                    phone: order.phone || "",
-                    reason: reason || "No reason provided"
-                })
-            }).catch(e => console.error("Sheet cancel notify error:", e));
+            await Promise.race([
+                fetch("https://script.google.com/macros/s/AKfycbwpPGzU_hDD3vN_lkrbc8_m6SAJ5_HCxGowzHczg_ZDjIJWPMw8T7gKPr1VTOtGTxAU/exec", {
+                    method: "POST",
+                    mode: "no-cors",
+                    headers: { "Content-Type": "text/plain;charset=utf-8" },
+                    body: JSON.stringify({
+                        action: "cancel",
+                        orderId: order.orderId,
+                        name: order.name,
+                        phone: order.phone || "",
+                        reason: reason || "No reason provided"
+                    })
+                }).catch(e => console.error("Sheet cancel notify error:", e)),
+                new Promise(resolve => setTimeout(resolve, 1200))
+            ]);
 
             window.location.href = `https://wa.me/918606588738?text=${encodedMessage}`;
             return true;
@@ -944,22 +946,24 @@ const App = () => {
             showToast("Return requested successfully");
 
             // Send return data to Google Sheets & ntfy (server-side via Apps Script)
-            fetch("https://script.google.com/macros/s/AKfycbwpPGzU_hDD3vN_lkrbc8_m6SAJ5_HCxGowzHczg_ZDjIJWPMw8T7gKPr1VTOtGTxAU/exec", {
-                method: "POST",
-                mode: "no-cors",
-                keepalive: true,
-                headers: { "Content-Type": "application/json" },
-                body: JSON.stringify({
-                    action: "return",
-                    orderId: order.orderId,
-                    name: order.name,
-                    phone: order.phone,
-                    email: order.email || "",
-                    products: order.products,
-                    total: order.total,
-                    reason: reason || "No reason provided"
-                })
-            }).catch(e => console.error("Sheet return error:", e));
+            await Promise.race([
+                fetch("https://script.google.com/macros/s/AKfycbwpPGzU_hDD3vN_lkrbc8_m6SAJ5_HCxGowzHczg_ZDjIJWPMw8T7gKPr1VTOtGTxAU/exec", {
+                    method: "POST",
+                    mode: "no-cors",
+                    headers: { "Content-Type": "text/plain;charset=utf-8" },
+                    body: JSON.stringify({
+                        action: "return",
+                        orderId: order.orderId,
+                        name: order.name,
+                        phone: order.phone,
+                        email: order.email || "",
+                        products: order.products,
+                        total: order.total,
+                        reason: reason || "No reason provided"
+                    })
+                }).catch(e => console.error("Sheet return error:", e)),
+                new Promise(resolve => setTimeout(resolve, 1200))
+            ]);
 
             // Open WhatsApp Message for return
             const returnMessage = `*Return Requested!*\n\n*Order ID:* ${order.orderId}\n*Customer:* ${order.name}\n*Reason:* ${reason || "No reason provided"}\n\n_The customer has requested to return their order._`;
@@ -1320,9 +1324,8 @@ const App = () => {
             fetch("https://script.google.com/macros/s/AKfycbwpPGzU_hDD3vN_lkrbc8_m6SAJ5_HCxGowzHczg_ZDjIJWPMw8T7gKPr1VTOtGTxAU/exec", {
                 method: "POST",
                 mode: "no-cors",
-                keepalive: true,
                 headers: {
-                    "Content-Type": "application/json",
+                    "Content-Type": "text/plain;charset=utf-8",
                 },
                 body: JSON.stringify(orderData)
             }).catch(e => console.error(e));
