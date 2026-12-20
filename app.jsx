@@ -857,6 +857,9 @@ const App = () => {
     const handleUpdateOrderStatus = async (orderId, newStatus) => {
         try {
             const updateData = { status: newStatus };
+            if (newStatus === 'Order Confirmed') {
+                updateData.confirmedAt = new Date().toISOString();
+            }
             if (newStatus === 'Shipped') {
                 updateData.shippedAt = new Date().toISOString();
             }
@@ -1761,6 +1764,7 @@ const App = () => {
                                                 >
                                                     <option value="Pending">Pending</option>
                                                     <option value="Processing">Processing</option>
+                                                    <option value="Order Confirmed">Order Confirmed</option>
                                                     <option value="Shipped">Shipped</option>
                                                     <option value="Out For Delivery">Out For Delivery</option>
                                                     <option value="Delivered">Delivered</option>
@@ -3314,9 +3318,10 @@ const MyOrdersView = ({
                                     const statusMap = {
                                         'Pending': 0,
                                         'Processing': 0,
-                                        'Shipped': 1,
-                                        'Out For Delivery': 2,
-                                        'Delivered': 3
+                                        'Order Confirmed': 1,
+                                        'Shipped': 2,
+                                        'Out For Delivery': 3,
+                                        'Delivered': 4
                                     };
                                     let progressIndex = statusMap[currentStatus] !== undefined ? statusMap[currentStatus] : 0;
                                     if (isCancelled) progressIndex = 0;
@@ -3336,7 +3341,8 @@ const MyOrdersView = ({
                                     };
 
                                     const steps = [
-                                        { title: 'Order Confirmed', desc: 'Your order has been placed.', date: selectedOrderDetails.date || selectedOrderDetails.timestamp },
+                                        { title: 'Order Placed', desc: 'Your order has been received.', date: selectedOrderDetails.date || selectedOrderDetails.timestamp },
+                                        { title: 'Order Confirmed', desc: 'Your order has been confirmed by the seller.', date: selectedOrderDetails.confirmedAt || '' },
                                         { title: 'Shipped', desc: 'Seller has processed and shipped your order.', date: selectedOrderDetails.shippedAt || '' },
                                         { title: 'Out For Delivery', desc: 'Your item is out for delivery.', date: selectedOrderDetails.outForDeliveryAt || '' },
                                         { title: 'Delivered', desc: 'Your item has been delivered.', date: selectedOrderDetails.deliveredAt || '' }
@@ -3346,7 +3352,7 @@ const MyOrdersView = ({
                                         <>
                                             {!isCancelled && (
                                                 <div className="tracking-timeline-progress" style={{
-                                                    height: progressIndex === 0 ? '0%' : (progressIndex === 1 ? '33%' : (progressIndex === 2 ? '66%' : '100%'))
+                                                    height: `${(progressIndex / (steps.length - 1)) * 100}%`
                                                 }}></div>
                                             )}
                                             {isCancelled && (
@@ -3472,8 +3478,8 @@ const MyOrdersView = ({
                                 <div style={{
                                     display: 'inline-block',
                                     padding: '0.25rem 0.75rem',
-                                    background: order.status === 'Cancelled' ? '#fecdd3' : (order.status === 'Delivered' ? '#dcfce7' : '#fef9c3'),
-                                    color: order.status === 'Cancelled' ? '#9f1239' : (order.status === 'Delivered' ? '#166534' : '#854d0e'),
+                                    background: order.status === 'Cancelled' ? '#fecdd3' : (order.status === 'Delivered' ? '#dcfce7' : (order.status === 'Order Confirmed' ? '#dbeafe' : '#fef9c3')),
+                                    color: order.status === 'Cancelled' ? '#9f1239' : (order.status === 'Delivered' ? '#166534' : (order.status === 'Order Confirmed' ? '#1e40af' : '#854d0e')),
                                     borderRadius: 'var(--radius-sm)',
                                     fontSize: '0.8rem',
                                     fontWeight: 'bold'
