@@ -3520,26 +3520,47 @@ const ReceiptModal = ({ order, onClose }) => {
     };
 
     return (
-        <div style={{
-            position: 'fixed', top: 0, left: 0, right: 0, bottom: 0,
-            backgroundColor: 'rgba(0,0,0,0.5)', zIndex: 9999,
-            display: 'flex', justifyContent: 'center', alignItems: 'center',
-            padding: '1rem', overflowY: 'auto'
-        }}>
-            <div style={{
-                background: 'white', borderRadius: '8px', width: '100%', maxWidth: '400px',
-                position: 'relative', display: 'flex', flexDirection: 'column'
-            }}>
-                <button onClick={onClose} style={{
-                    position: 'absolute', top: '10px', right: '10px',
-                    background: 'var(--border-color)', border: 'none',
-                    borderRadius: '50%', width: '30px', height: '30px', cursor: 'pointer', zIndex: 10
+        <div
+            onClick={onClose}
+            style={{
+                position: 'fixed', top: 0, left: 0, right: 0, bottom: 0,
+                backgroundColor: 'rgba(0,0,0,0.55)', zIndex: 9999,
+                display: 'flex', justifyContent: 'center', alignItems: 'center',
+                padding: '1rem', boxSizing: 'border-box'
+            }}
+        >
+            <div
+                onClick={(e) => e.stopPropagation()}
+                style={{
+                    background: 'white', borderRadius: '10px', width: '100%', maxWidth: '400px',
+                    maxHeight: '90vh', display: 'flex', flexDirection: 'column',
+                    overflow: 'hidden', boxShadow: '0 20px 25px -5px rgba(0,0,0,0.2)'
+                }}
+            >
+                <div style={{
+                    display: 'flex', justifyContent: 'space-between', alignItems: 'center',
+                    padding: '0.75rem 1rem', borderBottom: '1px solid #e5e7eb',
+                    background: 'white', flexShrink: 0
                 }}>
-                    ✕
-                </button>
+                    <span style={{fontSize: '0.95rem', fontWeight: 700, color: '#111827'}}>Order Receipt</span>
+                    <button
+                        type="button"
+                        onClick={onClose}
+                        aria-label="Close receipt"
+                        style={{
+                            background: '#f1f5f9', color: '#0f172a', border: '1px solid #cbd5e1',
+                            borderRadius: '50%', width: '34px', height: '34px', cursor: 'pointer',
+                            display: 'flex', alignItems: 'center', justifyContent: 'center',
+                            fontSize: '18px', fontWeight: 700, lineHeight: 1, flexShrink: 0
+                        }}
+                    >
+                        ✕
+                    </button>
+                </div>
 
+                <div style={{overflowY: 'auto', flex: 1, WebkitOverflowScrolling: 'touch'}}>
                 <div id="receipt-card" style={{
-                    padding: '2rem', background: 'white', borderBottom: '1px dashed #ccc'
+                    padding: '1.5rem 2rem', background: 'white', borderBottom: '1px dashed #ccc'
                 }}>
                     <div style={{textAlign: 'center', marginBottom: '1.5rem'}}>
                         <img src="logo.jpg" alt="xzestore logo" style={{height: '100px', mixBlendMode: 'multiply', objectFit: 'contain'}} />
@@ -3574,15 +3595,28 @@ const ReceiptModal = ({ order, onClose }) => {
                         Thank you for shopping with us!
                     </div>
                 </div>
+                </div>
 
-                <div style={{padding: '1rem', textAlign: 'center'}}>
+                <div style={{padding: '0.85rem 1rem', background: 'white', borderTop: '1px solid #e5e7eb', flexShrink: 0, display: 'flex', gap: '0.5rem'}}>
                     <button
+                        type="button"
+                        onClick={onClose}
+                        style={{
+                            background: '#f1f5f9', color: '#0f172a', border: '1px solid #cbd5e1',
+                            padding: '0.75rem 1rem', borderRadius: '4px', fontWeight: 'bold',
+                            cursor: 'pointer', flex: '0 0 auto'
+                        }}
+                    >
+                        Close
+                    </button>
+                    <button
+                        type="button"
                         onClick={handleDownload}
                         disabled={isDownloading}
                         style={{
                             background: 'var(--accent-color)', color: 'white', border: 'none',
                             padding: '0.75rem 1.5rem', borderRadius: '4px', fontWeight: 'bold',
-                            cursor: 'pointer', width: '100%', display: 'flex', justifyContent: 'center', alignItems: 'center', gap: '0.5rem'
+                            cursor: 'pointer', flex: 1, display: 'flex', justifyContent: 'center', alignItems: 'center', gap: '0.5rem'
                         }}
                     >
                         <Icon name="download" size="18" />
